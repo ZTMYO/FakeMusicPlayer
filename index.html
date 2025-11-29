@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake Music Player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: url("Sylvia's Arvo.jpg") center/cover no-repeat fixed;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(30px);
+            z-index: 0;
+        }
+
+        .player-container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            gap: 40px;
+            padding: 40px;
+            max-width: 900px;
+            width: 90%;
+        }
+
+        .album-cover {
+            flex-shrink: 0;
+            width: 300px;
+            height: 300px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .upload-placeholder {
+            color: #666;
+            font-size: 14px;
+            text-align: center;
+            padding: 10px;
+        }
+
+        .album-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .album-cover.has-image img {
+            display: block;
+        }
+
+        .album-cover.has-image .upload-placeholder {
+            display: none;
+        }
+
+        .player-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: white;
+            min-width: 0;
+        }
+
+        .song-title {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+        }
+
+        .song-artist {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-bottom: 30px;
+            cursor: pointer;
+        }
+
+        .lyrics-section {
+            margin-bottom: 16px;
+        }
+
+        .lyrics-main {
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        .lyrics-sub {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        .lyrics-container {
+            margin-top: 12px;
+            max-height: 24px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .lyrics-scroll {
+            max-height: 24px;
+            overflow: hidden;
+            text-align: left;
+            padding: 0 4px;
+        }
+
+        .lyric-line {
+            font-size: 14px;
+            opacity: 0.6;
+            padding: 2px 0;
+            transition: opacity 0.2s, transform 0.2s;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .lyric-line.active {
+            opacity: 1;
+        }
+
+        .lyrics-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-size: 12px;
+            opacity: 0.8;
+            cursor: pointer;
+        }
+
+        .lyrics-container.has-lyrics .lyrics-actions {
+            display: none;
+        }
+
+        .visualizer {
+            height: 60px;
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+
+        .visualizer.visualizer-vertical {
+            align-items: center;
+        }
+
+        .visualizer-bar {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 2px;
+            min-width: 2px;
+            max-width: 4px;
+            transition: height 0.1s ease;
+        }
+
+        .progress-container {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: white;
+            border-radius: 2px;
+            width: 0%;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            right: -4px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 8px;
+            height: 8px;
+            background: white;
+            border-radius: 50%;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .volume-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .volume-slider-wrapper {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-90deg);
+            transform-origin: center;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .volume-container:hover .volume-slider-wrapper {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .volume-slider {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 80px;
+            height: 4px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            outline: none;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .volume-slider::-moz-range-thumb {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .control-btn {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.2s, transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-btn:hover {
+            opacity: 1;
+        }
+
+        .control-btn.play-btn {
+            width: 35px;
+            height: 35px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            opacity: 1;
+        }
+
+        .control-btn.play-btn:hover {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .control-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+        .control-btn.play-btn svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .time-display {
+            font-size: 12px;
+            opacity: 0.8;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            margin-top: 6px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: flex-start;
+            padding-left: 60px;
+            z-index: 10;
+        }
+
+        .modal {
+            background: rgba(41, 41, 41, 0.85);
+            border-radius: 12px;
+            padding: 24px 28px;
+            min-width: 260px;
+            max-width: 320px;
+            color: #ffffff;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .modal-label {
+            font-size: 12px;
+            opacity: 0.85;
+        }
+
+        .modal-range-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-range {
+            flex: 1;
+            appearance: none;
+            -webkit-appearance: none;
+            height: 3px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.3);
+            outline: none;
+        }
+
+        .modal-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .modal-range::-moz-range-thumb {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .modal-value {
+            font-size: 12px;
+            opacity: 0.8;
+            min-width: 32px;
+            text-align: right;
+        }
+
+        .modal-select {
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(0, 0, 0, 0.4);
+            color: #fff;
+            font-size: 12px;
+            outline: none;
+        }
+
+        @media (max-width: 768px) {
+            .player-container {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+
+            .album-cover {
+                width: 250px;
+                height: 250px;
+            }
+
+            .song-title {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="player-container">
+        <div class="album-cover" id="imageUploadArea">
+            <span class="upload-placeholder" id="imagePlaceholder">点击上传图片</span>
+            <img id="albumImage" alt="Album Cover">
+            <input type="file" id="imageInput" accept="image/*" hidden>
+        </div>
+
+        <div class="player-info">
+            <div>
+                <h1 class="song-title">Song Title</h1>
+                <p class="song-artist">ZTMYO</p>
+                <div class="lyrics-container" id="lyricsContainer">
+                    <div class="lyrics-actions">
+                        <span id="lyricsStatus">点击编辑歌词</span>
+                    </div>
+                    <div class="lyrics-scroll" id="lyricsScroll"></div>
+                </div>
+            </div>
+
+            <div class="visualizer" id="visualizer">
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <span class="time-display" id="timeDisplay">00:00</span>
+            </div>
+
+            <div class="controls">
+                <button class="control-btn" title="随机播放">
+                    <svg viewBox="0 0 24 24">
+                        <path
+                            d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z" />
+                    </svg>
+                </button>
+                <button class="control-btn" title="上一首">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+                    </svg>
+                </button>
+                <button class="control-btn play-btn" id="playBtn" title="播放/暂停">
+                    <svg viewBox="0 0 24 24" id="playIcon">
+                        <path d="M8 5v14l11-7z" />
+                    </svg>
+                </button>
+                <button class="control-btn" id="nextBtn" title="下一首">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+                    </svg>
+                </button>
+                <button class="control-btn" title="播放列表">
+                    <svg viewBox="0 0 24 24">
+                        <path
+                            d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7z" />
+                    </svg>
+                </button>
+                <div class="volume-container" title="音量">
+                    <button class="control-btn">
+                        <svg viewBox="0 0 24 24">
+                            <path
+                                d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.06c1.48-.74 2.5-2.26 2.5-4.03zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
+                        </svg>
+                    </button>
+                    <div class="volume-slider-wrapper">
+                        <input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.01"
+                            value="1">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="infoModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">编辑歌曲信息</div>
+                <button class="modal-close" id="infoModalClose">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-field">
+                    <div class="modal-label">标题</div>
+                    <input id="infoTitleInput" type="text"
+                        style="width:100%; padding:6px 8px; border-radius:8px; border:1px solid rgba(255,255,255,0.15); background:rgba(0,0,0,0.4); color:#fff; font-size:13px; font-family:inherit;" />
+                </div>
+                <div class="modal-field">
+                    <div class="modal-label">作者</div>
+                    <input id="infoArtistInput" type="text"
+                        style="width:100%; padding:6px 8px; border-radius:8px; border:1px solid rgba(255,255,255,0.15); background:rgba(0,0,0,0.4); color:#fff; font-size:13px; font-family:inherit;" />
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                    <button class="modal-close" id="infoApplyBtn"
+                        style="background:none; border:1px solid rgba(255,255,255,0.4); color:#fff; border-radius:999px; padding:2px 10px; font-size:11px; cursor:pointer;">应用</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="lyricsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">编辑歌词（LRC 格式）</div>
+                <button class="modal-close" id="lyricsModalClose">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-field">
+                    <textarea id="lyricsTextarea" rows="10"
+                        style="width:100%; resize:vertical; background:rgba(0,0,0,0.4); border-radius:8px; border:1px solid rgba(255,255,255,0.15); color:#fff; padding:8px; font-size:12px; font-family:inherit;"
+                        placeholder="[00:05.00] 第一行歌词
+[00:10.50] 第二行歌词"></textarea>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                    <button class="modal-close" id="lyricsApplyBtn"
+                        style="background:none; border:1px solid rgba(255,255,255,0.4); color:#fff; border-radius:999px; padding:2px 10px; font-size:11px; cursor:pointer;">应用歌词</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="audioInput" accept="audio/*" hidden>
+
+    <audio id="audio"></audio>
+
+    <div class="modal-overlay" id="visualizerModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">可视化设置</div>
+                <button class="modal-close" id="visualizerModalClose">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-field">
+                    <div class="modal-label">样式模式</div>
+                    <select id="vizModeSelect" class="modal-select">
+                        <option value="single">柱状 · 单侧</option>
+                        <option value="mirror">柱状 · 左右对称</option>
+                        <option value="vertical">柱状 · 上下对称</option>
+                    </select>
+                </div>
+                <div class="modal-field">
+                    <div class="modal-label">柱子数量</div>
+                    <div class="modal-range-row">
+                        <input type="range" id="barCountSlider" class="modal-range" min="20" max="80" step="2"
+                            value="60">
+                        <span class="modal-value" id="barCountValue">60</span>
+                    </div>
+                </div>
+                <div class="modal-field">
+                    <div class="modal-label">柱子最大高度</div>
+                    <div class="modal-range-row">
+                        <input type="range" id="maxHeightSlider" class="modal-range" min="20" max="80" step="1"
+                            value="50">
+                        <span class="modal-value" id="maxHeightValue">50</span>
+                    </div>
+                </div>
+                <div class="modal-field">
+                    <div class="modal-label">静止动画幅度</div>
+                    <div class="modal-range-row">
+                        <input type="range" id="idleAmpSlider" class="modal-range" min="0" max="6" step="0.5" value="2">
+                        <span class="modal-value" id="idleAmpValue">2</span>
+                    </div>
+                </div>
+                <div class="modal-field">
+                    <div class="modal-label">动画速度</div>
+                    <div class="modal-range-row">
+                        <input type="range" id="speedSlider" class="modal-range" min="0.5" max="2" step="0.1" value="1">
+                        <span class="modal-value" id="speedValue">1.0x</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const audio = document.getElementById('audio');
+        const playBtn = document.getElementById('playBtn');
+        const playIcon = document.getElementById('playIcon');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+        const timeDisplay = document.getElementById('timeDisplay');
+        const visualizer = document.getElementById('visualizer');
+        const imageUploadArea = document.getElementById('imageUploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const albumImage = document.getElementById('albumImage');
+        const audioInput = document.getElementById('audioInput');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const songTitleEl = document.querySelector('.song-title');
+        const songArtistEl = document.querySelector('.song-artist');
+        const visualizerModal = document.getElementById('visualizerModal');
+        const visualizerModalClose = document.getElementById('visualizerModalClose');
+        const maxHeightSlider = document.getElementById('maxHeightSlider');
+        const idleAmpSlider = document.getElementById('idleAmpSlider');
+        const maxHeightValue = document.getElementById('maxHeightValue');
+        const idleAmpValue = document.getElementById('idleAmpValue');
+        const barCountSlider = document.getElementById('barCountSlider');
+        const barCountValue = document.getElementById('barCountValue');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const vizModeSelect = document.getElementById('vizModeSelect');
+        const lyricsStatus = document.getElementById('lyricsStatus');
+        const lyricsScroll = document.getElementById('lyricsScroll');
+        const lyricsContainer = document.getElementById('lyricsContainer');
+        const lyricsModal = document.getElementById('lyricsModal');
+        const lyricsModalClose = document.getElementById('lyricsModalClose');
+        const lyricsTextarea = document.getElementById('lyricsTextarea');
+        const lyricsApplyBtn = document.getElementById('lyricsApplyBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const infoModal = document.getElementById('infoModal');
+        const infoModalClose = document.getElementById('infoModalClose');
+        const infoTitleInput = document.getElementById('infoTitleInput');
+        const infoArtistInput = document.getElementById('infoArtistInput');
+        const infoApplyBtn = document.getElementById('infoApplyBtn');
+
+        let bars = [];
+        function createBars(count) {
+            visualizer.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'visualizer-bar';
+                bar.style.height = '4px';
+                visualizer.appendChild(bar);
+            }
+            bars = Array.from(visualizer.querySelectorAll('.visualizer-bar'));
+        }
+
+        createBars(60);
+
+        let audioContext, analyser, source, dataArray;
+        let isAudioContextInitialized = false;
+        const visualizerConfig = {
+            maxHeight: 50,
+            idleAmplitude: 2,
+            barCount: 60,
+            speed: 1,
+            mode: 'single'
+        };
+
+        let lyrics = [];
+        let currentLyricIndex = -1;
+
+        function initAudioContext() {
+            if (isAudioContextInitialized) return;
+
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            source = audioContext.createMediaElementSource(audio);
+            source.connect(analyser);
+            analyser.connect(audioContext.destination);
+            analyser.fftSize = 128;
+            dataArray = new Uint8Array(analyser.frequencyBinCount);
+            isAudioContextInitialized = true;
+        }
+
+        let isPlaying = false;
+
+        function togglePlayPause() {
+            // 如果还没有选择音频文件，则先弹出文件选择框
+            if (!audio.src) {
+                audioInput.click();
+                return;
+            }
+
+            if (!isAudioContextInitialized) {
+                initAudioContext();
+            }
+
+            if (isPlaying) {
+                audio.pause();
+                playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+            } else {
+                audio.play();
+                playIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+            }
+            isPlaying = !isPlaying;
+        }
+
+        playBtn.addEventListener('click', () => {
+            togglePlayPause();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.key === ' ') {
+                e.preventDefault();
+                togglePlayPause();
+            }
+        });
+
+        audio.volume = volumeSlider.value;
+        volumeSlider.addEventListener('input', (e) => {
+            audio.volume = parseFloat(e.target.value);
+        });
+
+        // 编辑标题和作者（通过模态框）
+        function openInfoModal() {
+            infoTitleInput.value = songTitleEl.textContent.trim();
+            infoArtistInput.value = songArtistEl.textContent.trim();
+            infoModal.style.display = 'flex';
+        }
+
+        infoModalClose.addEventListener('click', () => {
+            infoModal.style.display = 'none';
+        });
+
+        infoApplyBtn.addEventListener('click', () => {
+            const newTitle = infoTitleInput.value.trim();
+            const newArtist = infoArtistInput.value.trim();
+
+            if (newTitle) songTitleEl.textContent = newTitle;
+            if (newArtist) songArtistEl.textContent = newArtist;
+
+            infoModal.style.display = 'none';
+        });
+
+        songTitleEl.addEventListener('click', openInfoModal);
+        songArtistEl.addEventListener('click', openInfoModal);
+
+        function parseLyrics(text) {
+            const lines = text.split(/\r?\n/);
+            const result = [];
+
+            const timeTagRegex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,2}))?\]/g;
+
+            for (const rawLine of lines) {
+                let line = rawLine.trim();
+                if (!line) continue;
+
+                let match;
+                const times = [];
+                let lastIndex = 0;
+
+                while ((match = timeTagRegex.exec(line)) !== null) {
+                    const min = parseInt(match[1], 10);
+                    const sec = parseInt(match[2], 10);
+                    const ms = match[3] ? parseInt(match[3].padEnd(2, '0'), 10) : 0;
+                    const total = min * 60 + sec + ms / 100;
+                    times.push(total);
+                    lastIndex = match.index + match[0].length;
+                }
+
+                const content = line.slice(lastIndex).trim();
+                if (!times.length || !content) continue;
+
+                times.forEach(time => {
+                    result.push({ time, text: content });
+                });
+            }
+
+            result.sort((a, b) => a.time - b.time);
+            return result;
+        }
+
+        function renderLyrics() {
+            lyricsScroll.innerHTML = '';
+            lyrics.forEach((line, index) => {
+                const div = document.createElement('div');
+                div.className = 'lyric-line';
+                div.dataset.index = index;
+                div.textContent = line.text;
+                lyricsScroll.appendChild(div);
+            });
+        }
+
+        function updateLyricsHighlight(currentTime) {
+            if (!lyrics.length) return;
+
+            let newIndex = currentLyricIndex;
+            for (let i = 0; i < lyrics.length; i++) {
+                if (currentTime + 0.05 < lyrics[i].time) break;
+                newIndex = i;
+            }
+
+            if (newIndex === currentLyricIndex || newIndex === -1) return;
+            currentLyricIndex = newIndex;
+
+            const lines = lyricsScroll.querySelectorAll('.lyric-line');
+            lines.forEach(line => line.classList.remove('active'));
+
+            const active = lyricsScroll.querySelector(`.lyric-line[data-index="${currentLyricIndex}"]`);
+            if (active) {
+                active.classList.add('active');
+                const scrollTop = active.offsetTop - lyricsScroll.clientHeight / 2 + active.clientHeight / 2;
+                lyricsScroll.scrollTo({ top: scrollTop, behavior: 'smooth' });
+            }
+        }
+
+        lyricsContainer.addEventListener('click', () => {
+            const existingText = lyrics.map(l => {
+                const min = Math.floor(l.time / 60).toString().padStart(2, '0');
+                const sec = Math.floor(l.time % 60).toString().padStart(2, '0');
+                const ms = Math.round((l.time - Math.floor(l.time)) * 100).toString().padStart(2, '0');
+                return `[${min}:${sec}.${ms}] ${l.text}`;
+            }).join('\n');
+
+            lyricsTextarea.value = existingText || '[00:05.00] 在这里粘贴或编辑你的歌词\n[00:10.00] 每一行都需要带有时间标签';
+            lyricsModal.style.display = 'flex';
+        });
+
+        lyricsModalClose.addEventListener('click', () => {
+            lyricsModal.style.display = 'none';
+        });
+        nextBtn.addEventListener('click', () => {
+            audioInput.click();
+        });
+
+        lyricsApplyBtn.addEventListener('click', () => {
+            const text = lyricsTextarea.value || '';
+            lyrics = parseLyrics(text);
+            currentLyricIndex = -1;
+            renderLyrics();
+
+            if (lyrics.length) {
+                lyricsStatus.textContent = '';
+                lyricsContainer.classList.add('has-lyrics');
+            } else {
+                lyricsStatus.textContent = '点击编辑歌词';
+                lyricsContainer.classList.remove('has-lyrics');
+            }
+
+            lyricsModal.style.display = 'none';
+        });
+
+        visualizer.addEventListener('click', () => {
+            visualizerModal.style.display = 'flex';
+        });
+
+        visualizerModalClose.addEventListener('click', () => {
+            visualizerModal.style.display = 'none';
+        });
+
+        maxHeightSlider.addEventListener('input', () => {
+            visualizerConfig.maxHeight = parseInt(maxHeightSlider.value, 10);
+            maxHeightValue.textContent = visualizerConfig.maxHeight;
+        });
+
+        idleAmpSlider.addEventListener('input', () => {
+            visualizerConfig.idleAmplitude = parseFloat(idleAmpSlider.value);
+            idleAmpValue.textContent = visualizerConfig.idleAmplitude;
+        });
+
+        barCountSlider.addEventListener('input', () => {
+            visualizerConfig.barCount = parseInt(barCountSlider.value, 10);
+            barCountValue.textContent = visualizerConfig.barCount;
+            createBars(visualizerConfig.barCount);
+        });
+
+        speedSlider.addEventListener('input', () => {
+            visualizerConfig.speed = parseFloat(speedSlider.value);
+            speedValue.textContent = visualizerConfig.speed.toFixed(1) + 'x';
+        });
+
+        vizModeSelect.addEventListener('change', () => {
+            visualizerConfig.mode = vizModeSelect.value;
+            if (visualizerConfig.mode === 'vertical') {
+                visualizer.classList.add('visualizer-vertical');
+            } else {
+                visualizer.classList.remove('visualizer-vertical');
+            }
+        });
+
+        if (visualizerConfig.mode === 'vertical') {
+            visualizer.classList.add('visualizer-vertical');
+        }
+
+        audioInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const url = URL.createObjectURL(file);
+            audio.src = url;
+            audio.load();
+
+            if (!isAudioContextInitialized) {
+                initAudioContext();
+            }
+
+            audio.play();
+            playIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+            isPlaying = true;
+        });
+
+        imageUploadArea.addEventListener('click', () => {
+            imageInput.click();
+        });
+
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const url = URL.createObjectURL(file);
+            albumImage.src = url;
+            imageUploadArea.classList.add('has-image');
+
+            // 同时把整页背景也换成这张图片，只修改背景图，保留原来的虚化效果
+            document.body.style.backgroundImage = `url('${url}')`;
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            const progress = (audio.currentTime / audio.duration) * 100;
+            progressFill.style.width = progress + '%';
+
+            const minutes = Math.floor(audio.currentTime / 60);
+            const seconds = Math.floor(audio.currentTime % 60);
+            timeDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+            updateLyricsHighlight(audio.currentTime);
+        });
+
+        progressBar.addEventListener('click', (e) => {
+            const rect = progressBar.getBoundingClientRect();
+            const percent = (e.clientX - rect.left) / rect.width;
+            audio.currentTime = percent * audio.duration;
+        });
+
+        audio.addEventListener('ended', () => {
+            isPlaying = false;
+            playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+        });
+
+        function updateVisualizer() {
+            requestAnimationFrame(updateVisualizer);
+
+            const t = Date.now() / (500 / visualizerConfig.speed);
+
+            if (!isAudioContextInitialized || !isPlaying) {
+                bars.forEach((bar, i) => {
+                    const height = 4 + Math.sin(t + i * 0.2) * visualizerConfig.idleAmplitude;
+                    bar.style.height = height + 'px';
+                });
+                return;
+            }
+
+            analyser.getByteFrequencyData(dataArray);
+
+            bars.forEach((bar, i) => {
+                let dataIndex;
+                if (visualizerConfig.mode === 'mirror') {
+                    const half = Math.floor(bars.length / 2);
+                    const mirrorIndex = i < half ? i : bars.length - 1 - i;
+                    dataIndex = Math.floor(mirrorIndex * dataArray.length / half);
+                } else {
+                    dataIndex = Math.floor(i * dataArray.length / bars.length);
+                }
+
+                const value = dataArray[Math.max(0, Math.min(dataArray.length - 1, dataIndex))];
+                const height = Math.max(4, (value / 255) * visualizerConfig.maxHeight);
+                bar.style.height = height + 'px';
+            });
+        }
+
+        updateVisualizer();
+    </script>
+</body>
+
+</html>
