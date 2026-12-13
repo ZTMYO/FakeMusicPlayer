@@ -493,7 +493,7 @@
                             d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z" />
                     </svg>
                 </button>
-                <button class="control-btn" title="上一首">
+                <button class="control-btn" id="prevBtn" title="上一首">
                     <svg viewBox="0 0 24 24">
                         <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
                     </svg>
@@ -663,6 +663,7 @@
         const lyricsTextarea = document.getElementById('lyricsTextarea');
         const lyricsApplyBtn = document.getElementById('lyricsApplyBtn');
         const nextBtn = document.getElementById('nextBtn');
+        const prevBtn = document.getElementById('prevBtn');
         const infoModal = document.getElementById('infoModal');
         const infoModalClose = document.getElementById('infoModalClose');
         const infoTitleInput = document.getElementById('infoTitleInput');
@@ -737,6 +738,15 @@
         });
 
         document.addEventListener('keydown', (e) => {
+            const target = e.target;
+            const isTyping = target && (
+                target.tagName === 'INPUT' ||
+                target.tagName === 'TEXTAREA' ||
+                target.tagName === 'SELECT' ||
+                target.isContentEditable
+            );
+            if (isTyping) return;
+
             if (e.code === 'Space' || e.key === ' ') {
                 e.preventDefault();
                 togglePlayPause();
@@ -858,6 +868,18 @@
         });
         nextBtn.addEventListener('click', () => {
             audioInput.click();
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (!audio.src) return;
+
+            audio.currentTime = 0;
+            progressFill.style.width = '0%';
+            timeDisplay.textContent = '00:00';
+
+            currentLyricIndex = -1;
+            lyricsScroll.querySelectorAll('.lyric-line.active').forEach(line => line.classList.remove('active'));
+            lyricsScroll.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
         lyricsApplyBtn.addEventListener('click', () => {
